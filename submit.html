@@ -25,7 +25,7 @@ button{height:42px;border:0;border-radius:12px;padding:0 16px;font:inherit;font-
 <script type="module">
 const $=s=>document.querySelector(s),CL={M:"Putra",F:"Putri"},BL=b=>String.fromCharCode(65+b);
 let A,F,db,S=null,SUB=[],T=null,AIW=[],LOADED=false;function diag(t){$("#diag").textContent=t}
-try{const C=(await import("./firebase-config.js")).FIREBASE_CONFIG;if(!C.apiKey)throw Error("config kosong");const V="https://www.gstatic.com/firebasejs/10.12.2/";A=await import(V+"firebase-app.js");F=await import(V+"firebase-firestore.js");db=F.getFirestore(A.initializeApp(C))}
+try{const C=(await import("./firebase-config.js")).FIREBASE_CONFIG;if(!C.apiKey)throw Error("config kosong");const V="https://www.gstatic.com/firebasejs/10.12.2/";A=await import(V+"firebase-app.js");F=await import(V+"firebase-firestore.js");db=F.initializeFirestore(A.initializeApp(C),{experimentalAutoDetectLongPolling:true})}
 catch(e){document.querySelector("main").insertAdjacentHTML("afterbegin",'<div class="msg e">Firebase belum terhubung ('+e.message+'). Isi firebase-config.js dan buka lewat alamat https.</div>');throw e}
 F.onSnapshot(F.doc(db,"woodball","melayu-2026"),d=>{LOADED=true;if(d.exists())S=JSON.parse(d.data().json);targets()},e=>diag("Gagal membaca data: "+e.message+" (cek Firestore Rules sudah di-Publish)"));
 F.onSnapshot(F.collection(db,"submissions"),q=>{SUB=q.docs.map(d=>({id:d.id,...d.data()}));targets()},e=>diag("Gagal membaca data bukti: "+e.message));
@@ -38,7 +38,8 @@ function bracket(c,b){const f=S.fw[c],n=sizes(f)[b],br=f.brs[b]||{slots:[],sc:{}
  if(a==="BYE"||e==="BYE")w=a==="BYE"?e:a;else if(a&&e&&sc[0]!==undefined&&sc[0]!==""&&sc[1]!==undefined&&sc[1]!==""&&+sc[0]!=+sc[1])w=+sc[0]>+sc[1]?a:e;
  ms.push({a,b:e,k,w});nx.push(w)}R.push(ms);cu=nx;r++}return R}
 const ath=id=>S.ath.find(a=>a.id==id);
-function targets(){if(!S){$("#tg").innerHTML='<option value="">Belum ada data</option>';diag(LOADED?"Belum ada data pertandingan di server. Admin harus membuka halaman utama (lencana harus Live), menambah atlet, lalu membagi grup atau membuat bagan.":"Memuat data…");return}const kind=$("#kind").value,c=$("#cat").value,o=[],keep=$("#tg").value;
+function targets(){try{targets0()}catch(e){diag("Error membaca data: "+e.message)}}
+function targets0(){if(!S){$("#tg").innerHTML='<option value="">Belum ada data</option>';diag(LOADED?"Belum ada data pertandingan di server. Admin harus membuka halaman utama (lencana harus Live), menambah atlet, lalu membagi grup atau membuat bagan.":"Memuat data…");return}const kind=$("#kind").value,c=$("#cat").value,o=[],keep=$("#tg").value;
  if(kind=="stroke"){const G=[...new Set(S.ath.filter(a=>a.c==c&&a.st&&a.sg).map(a=>a.sg))].sort((x,y)=>x-y);
   G.forEach(g=>{for(let n=0;n<S.st[c].g;n++){const id=`s_${c}_${g}_${n}`;o.push([id,`Grup ${g} · Game ${n+1}`,SUB.some(x=>x.id==id)])}})}
  else sizes(S.fw[c]).forEach((_,b)=>{if(!S.fw[c].brs[b])return;const R=bracket(c,b);R.forEach((ms,i)=>ms.forEach(m=>{if(m.a&&m.b&&m.a!=="BYE"&&m.b!=="BYE"){const id=`f_${c}_${b}_${m.k}`;o.push([id,`Bagan ${BL(b)} · ${rn(i,R.length)}: ${ath(m.a).name} vs ${ath(m.b).name}`,SUB.some(x=>x.id==id)])}}))});
@@ -73,13 +74,4 @@ $("#ai").onclick=async()=>{if(!T)return alert("Pilih pertandingan dulu (langkah 
  catch(e){$("#aimsg").innerHTML=`<div class="msg e">${e.message}. Anda tetap bisa mengisi angka manual.</div>`}b.disabled=false};
 // ---- kirim ----
 $("#send").onclick=async()=>{if(!T)return alert("Pilih grup & game (atau pertandingan) dulu di langkah 1.");const by=$("#who").value,phone=$("#phone").value.trim(),v=vals();
- if(!by)return alert("Pilih siapa yang mengirim.");if(!/^[0-9+\s-]{8,16}$/.test(phone))return alert("Isi nomor HP yang benar.");if(!$("#ph").hidden===false)return alert("Foto belum diunggah.");
- if(v.some(g=>g.filter(x=>x!=null).length<6)&&!confirm("Ada atlet dengan kurang dari 6 gate terisi. Tetap kirim?"))return;
- if(v.flat().some(x=>x!=null&&(x<1||x>9)))return alert("Angka gate harus 1–9.");
- const ts=Date.now(),m=T.mem.map((a,i)=>({id:a.id,name:a.name,gates:v[i]}));
- const doc=T.kind=="stroke"?{kind:"stroke",c:T.c,group:T.group,game:T.game,by,ts,athletes:m}:{kind:"fw",c:T.c,b:T.b,k:T.k,round:T.round,by,ts,a:m[0],b:m[1],pts:pts(v[0],v[1])};
- try{const w=F.writeBatch(db);w.set(F.doc(db,"submissions",T.id),doc);w.set(F.doc(db,"photos",T.id),{img:thumb()});w.set(F.doc(db,"contacts",T.id),{phone,by,ts});await w.commit();
-  $("#smsg").innerHTML=`<div class="msg ok">Terkirim! Skor masuk klasemen dan foto tersimpan sebagai bukti.</div>`;$("#send").disabled=true}
- catch(e){$("#smsg").innerHTML=`<div class="msg e">Gagal: pairing ini mungkin sudah diinput orang lain.</div>`}};
-$("#kind").onchange=$("#cat").onchange=targets;$("#tg").onchange=pick;
-</script></body></html>
+ if(!by)return alert("Pilih siapa yang mengirim.");if(!/^[0-9+\s-]{8,16}$/.test(phone))return alert("Isi nomor HP yang
