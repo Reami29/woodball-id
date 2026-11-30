@@ -1,5 +1,3 @@
-// Vercel Serverless Function: baca foto kartu skor woodball dengan Claude.
-// Env: ANTHROPIC_API_KEY (wajib), EVENT_CODE (opsional, kode acara untuk peserta), CLAUDE_MODEL (opsional)
 module.exports=async(req,res)=>{
  if(req.method!=="POST")return res.status(405).json({error:"POST only"});
  const{image,mode,names=[],code}=req.body||{};
