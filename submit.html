@@ -14,21 +14,21 @@ button{height:42px;border:0;border-radius:12px;padding:0 16px;font:inherit;font-
 <div class="card"><h2>1. Pilih pertandingan</h2>
 <select id="kind"><option value="stroke">Stroke</option><option value="fw">Fairway</option></select>
 <select id="cat"><option value="M">Putra</option><option value="F">Putri</option></select>
-<select id="tg"></select><div id="lock"></div></div>
-<div class="card"><h2>2. Pengirim</h2><select id="who"></select><input id="phone" type="tel" placeholder="Nomor HP pengirim"><input id="code" placeholder="Kode acara (jika diminta panitia)"></div>
+<select id="tg"><option value="">Memuat data…</option></select><div id="diag" class="lb"></div><div id="lock"></div></div>
+<div class="card"><h2>2. Pengirim</h2><select id="who"><option value="">Pilih pertandingan dulu</option></select><input id="phone" type="tel" placeholder="Nomor HP pengirim"><input id="code" placeholder="Kode acara (jika diminta panitia)"></div>
 <div class="card"><h2>3. Foto kertas skor</h2><input id="file" type="file" accept="image/*" capture="environment">
 <div id="ph" hidden><div id="cw" style="position:relative;touch-action:none"><canvas id="cv" style="width:100%;display:block;border-radius:14px"></canvas><div id="sel" style="position:absolute;border:2px solid #0a5bd6;background:rgba(10,91,214,.2);display:none"></div></div>
 <div class="lb">Geser jari/mouse pada foto untuk memilih area (wajib dipotong untuk papan fairway), lalu "Potong".</div>
 <div class="row"><button class="o" id="rot">Putar 90°</button><button class="o" id="crop">Potong area</button><button id="ai">Baca dengan AI</button></div></div><div id="aimsg"></div></div>
-<div class="card"><h2>4. Cek &amp; koreksi angka</h2><div id="grid" class="lb">Pilih pertandingan dulu.</div><div id="out"></div><button class="g" id="send" style="width:100%;margin-top:8px" disabled>Kirim sebagai bukti</button><div id="smsg"></div></div>
+<div class="card"><h2>4. Cek &amp; koreksi angka</h2><div id="grid" class="lb">Pilih pertandingan dulu.</div><div id="out"></div><button class="g" id="send" style="width:100%;margin-top:8px">Kirim sebagai bukti</button><div id="smsg"></div></div>
 </main>
 <script type="module">
 const $=s=>document.querySelector(s),CL={M:"Putra",F:"Putri"},BL=b=>String.fromCharCode(65+b);
-let A,F,db,S=null,SUB=[],T=null,AIW=[];
+let A,F,db,S=null,SUB=[],T=null,AIW=[],LOADED=false;function diag(t){$("#diag").textContent=t}
 try{const C=(await import("./firebase-config.js")).FIREBASE_CONFIG;if(!C.apiKey)throw Error("config kosong");const V="https://www.gstatic.com/firebasejs/10.12.2/";A=await import(V+"firebase-app.js");F=await import(V+"firebase-firestore.js");db=F.getFirestore(A.initializeApp(C))}
 catch(e){document.querySelector("main").insertAdjacentHTML("afterbegin",'<div class="msg e">Firebase belum terhubung ('+e.message+'). Isi firebase-config.js dan buka lewat alamat https.</div>');throw e}
-F.onSnapshot(F.doc(db,"woodball","melayu-2026"),d=>{if(d.exists())S=JSON.parse(d.data().json);targets()});
-F.onSnapshot(F.collection(db,"submissions"),q=>{SUB=q.docs.map(d=>({id:d.id,...d.data()}));targets()});
+F.onSnapshot(F.doc(db,"woodball","melayu-2026"),d=>{LOADED=true;if(d.exists())S=JSON.parse(d.data().json);targets()},e=>diag("Gagal membaca data: "+e.message+" (cek Firestore Rules sudah di-Publish)"));
+F.onSnapshot(F.collection(db,"submissions"),q=>{SUB=q.docs.map(d=>({id:d.id,...d.data()}));targets()},e=>diag("Gagal membaca data bukti: "+e.message));
 const P2=n=>2**Math.ceil(Math.log2(Math.max(n,2)));
 function seedOrder(P){let s=[1];while(s.length<P){const L=s.length*2+1;s=s.flatMap(x=>[x,L-x])}return s}
 const sizes=f=>[...Array(f.k||1)].map((_,i)=>Math.floor(f.n/f.k)+(i<f.n%f.k?1:0));
@@ -38,12 +38,12 @@ function bracket(c,b){const f=S.fw[c],n=sizes(f)[b],br=f.brs[b]||{slots:[],sc:{}
  if(a==="BYE"||e==="BYE")w=a==="BYE"?e:a;else if(a&&e&&sc[0]!==undefined&&sc[0]!==""&&sc[1]!==undefined&&sc[1]!==""&&+sc[0]!=+sc[1])w=+sc[0]>+sc[1]?a:e;
  ms.push({a,b:e,k,w});nx.push(w)}R.push(ms);cu=nx;r++}return R}
 const ath=id=>S.ath.find(a=>a.id==id);
-function targets(){if(!S)return;const kind=$("#kind").value,c=$("#cat").value,o=[],keep=$("#tg").value;
+function targets(){if(!S){$("#tg").innerHTML='<option value="">Belum ada data</option>';diag(LOADED?"Belum ada data pertandingan di server. Admin harus membuka halaman utama (lencana harus Live), menambah atlet, lalu membagi grup atau membuat bagan.":"Memuat data…");return}const kind=$("#kind").value,c=$("#cat").value,o=[],keep=$("#tg").value;
  if(kind=="stroke"){const G=[...new Set(S.ath.filter(a=>a.c==c&&a.st&&a.sg).map(a=>a.sg))].sort((x,y)=>x-y);
   G.forEach(g=>{for(let n=0;n<S.st[c].g;n++){const id=`s_${c}_${g}_${n}`;o.push([id,`Grup ${g} · Game ${n+1}`,SUB.some(x=>x.id==id)])}})}
  else sizes(S.fw[c]).forEach((_,b)=>{if(!S.fw[c].brs[b])return;const R=bracket(c,b);R.forEach((ms,i)=>ms.forEach(m=>{if(m.a&&m.b&&m.a!=="BYE"&&m.b!=="BYE"){const id=`f_${c}_${b}_${m.k}`;o.push([id,`Bagan ${BL(b)} · ${rn(i,R.length)}: ${ath(m.a).name} vs ${ath(m.b).name}`,SUB.some(x=>x.id==id)])}}))});
- $("#tg").innerHTML=`<option value="">Pilih ${kind=="stroke"?"grup & game":"pertandingan"}</option>`+o.map(x=>`<option value="${x[0]}">${x[1]}${x[2]?" — SUDAH DIINPUT":""}</option>`).join("");$("#tg").value=o.some(x=>x[0]==keep)?keep:"";pick()}
-function pick(){const id=$("#tg").value,kind=$("#kind").value,c=$("#cat").value;T=null;$("#lock").innerHTML="";$("#who").innerHTML="";$("#grid").innerHTML="Pilih pertandingan dulu.";$("#send").disabled=true;if(!id)return;
+ diag(o.length?"":(kind=="stroke"?`Belum ada grup ${CL[c]}. Admin perlu menambah atlet (centang Stroke) lalu menekan "Bagi grup merata". Atlet stroke ${CL[c]} terdaftar: ${S.ath.filter(a=>a.c==c&&a.st).length}.`:`Belum ada bagan fairway ${CL[c]} yang sudah diundi. Admin perlu "Buat bagan" lalu "Spin".`));$("#tg").innerHTML=`<option value="">Pilih ${kind=="stroke"?"grup & game":"pertandingan"}</option>`+o.map(x=>`<option value="${x[0]}">${x[1]}${x[2]?" — SUDAH DIINPUT":""}</option>`).join("");$("#tg").value=o.some(x=>x[0]==keep)?keep:"";pick()}
+function pick(){const id=$("#tg").value,kind=$("#kind").value,c=$("#cat").value;T=null;$("#lock").innerHTML="";$("#who").innerHTML='<option value="">Pilih pertandingan dulu</option>';$("#grid").innerHTML="Pilih pertandingan dulu.";$("#send").disabled=false;if(!id)return;
  const s=SUB.find(x=>x.id==id);if(s){const ts=new Date(s.ts).toLocaleString("id-ID",{timeZone:"Asia/Jakarta",dateStyle:"medium",timeStyle:"short"});$("#lock").innerHTML=`<div class="msg e">Sudah diinput oleh <b>${s.by}</b> pada ${ts}. Hubungi panitia jika ada kesalahan.</div>`;return}
  let mem;if(kind=="stroke"){const [,,g,n]=id.split("_");mem=S.ath.filter(a=>a.c==c&&a.st&&a.sg==+g);T={id,kind,c,group:+g,game:+n}}
  else{const [,,b,k]=id.split("_"),R=bracket(c,+b),m=R.flat().find(x=>x.k==k),ri=+k.split("-")[0];mem=[ath(m.a),ath(m.b)];T={id,kind,c,b:+b,k,round:rn(ri,R.length)}}
@@ -72,7 +72,7 @@ $("#ai").onclick=async()=>{if(!T)return alert("Pilih pertandingan dulu (langkah 
   $("#aimsg").innerHTML=`<div class="msg ok">Selesai. Cocokkan angka dengan kertas, perbaiki jika perlu.${j.notes?"<br>"+j.notes:""}</div>`}
  catch(e){$("#aimsg").innerHTML=`<div class="msg e">${e.message}. Anda tetap bisa mengisi angka manual.</div>`}b.disabled=false};
 // ---- kirim ----
-$("#send").onclick=async()=>{const by=$("#who").value,phone=$("#phone").value.trim(),v=vals();
+$("#send").onclick=async()=>{if(!T)return alert("Pilih grup & game (atau pertandingan) dulu di langkah 1.");const by=$("#who").value,phone=$("#phone").value.trim(),v=vals();
  if(!by)return alert("Pilih siapa yang mengirim.");if(!/^[0-9+\s-]{8,16}$/.test(phone))return alert("Isi nomor HP yang benar.");if(!$("#ph").hidden===false)return alert("Foto belum diunggah.");
  if(v.some(g=>g.filter(x=>x!=null).length<6)&&!confirm("Ada atlet dengan kurang dari 6 gate terisi. Tetap kirim?"))return;
  if(v.flat().some(x=>x!=null&&(x<1||x>9)))return alert("Angka gate harus 1–9.");
