@@ -10,11 +10,8 @@ export const FIREBASE_CONFIG = {
   projectId: "woodballmelayu",
   storageBucket: "woodballmelayu.firebasestorage.app",
   messagingSenderId: "118393128642",
-  appId: "1:118393128642:web:220111d142cd904195dd5b",
-  measurementId: "G-EK70D2YN8G"
+  appId: "1:118393128642:web:220111d142cd904195dd5b"
 };
-
-// Akun admin (buat di Firebase Console > Authentication > Email/Password)
 export const ADMIN_EMAIL = "admin@woodball.local";
 
 // Initialize Firebase (hanya sekali)
