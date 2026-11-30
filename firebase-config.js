@@ -1,12 +1,10 @@
-// Import the functions you need from the SDKs you need
-import { initializeApp } from "firebase/app";
-import { getAnalytics } from "firebase/analytics";
-// TODO: Add SDKs for Firebase products that you want to use
-// https://firebase.google.com/docs/web/setup#available-libraries
+// Import modul Firebase dari CDN resmi (bisa dibuka langsung di browser / Vercel)
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics.js";
+import { getFirestore } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-// Your web app's Firebase configuration
-// For Firebase JS SDK v7.20.0 and later, measurementId is optional
-const firebaseConfig = {
+// Konfigurasi Firebase Web App
+export const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDIsgfA-cQ3FZcfktRvZQ5No31-tiHWIDY",
   authDomain: "woodballmelayu.firebaseapp.com",
   projectId: "woodballmelayu",
@@ -16,10 +14,10 @@ const firebaseConfig = {
   measurementId: "G-EK70D2YN8G"
 };
 
-// Initialize Firebase
-const app = initializeApp(firebaseConfig);
-const analytics = getAnalytics(app);
 // Akun admin (buat di Firebase Console > Authentication > Email/Password, sandi = Karimun2026)
-const app = initializeApp(firebaseConfig);
-const analytics = getAnalytics(app);
 export const ADMIN_EMAIL = "admin@woodball.local";
+
+// Initialize Firebase (hanya sekali)
+export const app = initializeApp(FIREBASE_CONFIG);
+export const db = getFirestore(app);
+export const analytics = typeof window !== "undefined" ? getAnalytics(app) : null;
