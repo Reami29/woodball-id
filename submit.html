@@ -1,0 +1,85 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kirim Skor · Woodball Melayu 2026</title>
+<style>
+:root{--b:#0a5bd6;--r:#e63946;--y:#ffc41f;--g:#1fa44f;--n:#14213d;--mut:#6c7a96;--bg:#f2f5fb}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:15px/1.45 -apple-system,"SF Pro Text","Segoe UI",system-ui,sans-serif;color:var(--n)}
+.stripe{height:5px;background:linear-gradient(90deg,var(--b) 0 25%,var(--r) 25% 50%,var(--y) 50% 75%,var(--g) 75%)}
+main{max-width:640px;margin:auto;padding:16px}h1{font-size:1.5rem;margin:6px 0 2px}.lb{color:var(--mut);font-size:.84rem}
+.card{background:#fff;border-radius:24px;padding:18px;margin:14px 0;box-shadow:0 8px 24px rgba(20,33,61,.06)}h2{font-size:1rem;margin:0 0 10px}
+input,select{font:inherit;height:42px;border:0;border-radius:12px;padding:0 12px;background:var(--bg);width:100%;margin:4px 0}
+button{height:42px;border:0;border-radius:12px;padding:0 16px;font:inherit;font-weight:700;color:#fff;background:var(--b);cursor:pointer}button.o{background:#e8eefb;color:var(--b)}button.g{background:var(--g)}button:disabled{opacity:.45}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}.msg{padding:10px 14px;border-radius:14px;background:#fff4d6;margin:8px 0}.msg.e{background:#ffe3e5}.msg.ok{background:#dff3e6}
+.gs{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.gs input{text-align:center;padding:0;height:38px}.pr{background:var(--bg);border-radius:16px;padding:12px;margin:10px 0}.pr input{background:#fff}.bad{color:var(--r);font-weight:700}
+</style></head><body><div class="stripe"></div><main>
+<a href="index.html" class="lb">← Kembali ke klasemen</a><h1>Kirim Skor</h1><div class="lb">Foto kertas skor, cek angkanya, lalu kirim sebagai bukti.</div>
+<div class="card"><h2>1. Pilih pertandingan</h2>
+<select id="kind"><option value="stroke">Stroke</option><option value="fw">Fairway</option></select>
+<select id="cat"><option value="M">Putra</option><option value="F">Putri</option></select>
+<select id="tg"></select><div id="lock"></div></div>
+<div class="card"><h2>2. Pengirim</h2><select id="who"></select><input id="phone" type="tel" placeholder="Nomor HP pengirim"><input id="code" placeholder="Kode acara (jika diminta panitia)"></div>
+<div class="card"><h2>3. Foto kertas skor</h2><input id="file" type="file" accept="image/*" capture="environment">
+<div id="ph" hidden><div id="cw" style="position:relative;touch-action:none"><canvas id="cv" style="width:100%;display:block;border-radius:14px"></canvas><div id="sel" style="position:absolute;border:2px solid #0a5bd6;background:rgba(10,91,214,.2);display:none"></div></div>
+<div class="lb">Geser jari/mouse pada foto untuk memilih area (wajib dipotong untuk papan fairway), lalu "Potong".</div>
+<div class="row"><button class="o" id="rot">Putar 90°</button><button class="o" id="crop">Potong area</button><button id="ai">Baca dengan AI</button></div></div><div id="aimsg"></div></div>
+<div class="card"><h2>4. Cek &amp; koreksi angka</h2><div id="grid" class="lb">Pilih pertandingan dulu.</div><div id="out"></div><button class="g" id="send" style="width:100%;margin-top:8px" disabled>Kirim sebagai bukti</button><div id="smsg"></div></div>
+</main>
+<script type="module">
+const $=s=>document.querySelector(s),CL={M:"Putra",F:"Putri"},BL=b=>String.fromCharCode(65+b);
+let A,F,db,S=null,SUB=[],T=null,AIW=[];
+try{const C=(await import("./firebase-config.js")).FIREBASE_CONFIG;if(!C.apiKey)throw Error("config kosong");const V="https://www.gstatic.com/firebasejs/10.12.2/";A=await import(V+"firebase-app.js");F=await import(V+"firebase-firestore.js");db=F.getFirestore(A.initializeApp(C))}
+catch(e){document.querySelector("main").insertAdjacentHTML("afterbegin",'<div class="msg e">Firebase belum terhubung ('+e.message+'). Isi firebase-config.js dan buka lewat alamat https.</div>');throw e}
+F.onSnapshot(F.doc(db,"woodball","melayu-2026"),d=>{if(d.exists())S=JSON.parse(d.data().json);targets()});
+F.onSnapshot(F.collection(db,"submissions"),q=>{SUB=q.docs.map(d=>({id:d.id,...d.data()}));targets()});
+const P2=n=>2**Math.ceil(Math.log2(Math.max(n,2)));
+function seedOrder(P){let s=[1];while(s.length<P){const L=s.length*2+1;s=s.flatMap(x=>[x,L-x])}return s}
+const sizes=f=>[...Array(f.k||1)].map((_,i)=>Math.floor(f.n/f.k)+(i<f.n%f.k?1:0));
+const rn=(i,t)=>t-i==1?"Final":t-i==2?"Semifinal":t-i==3?"Perempat final":"Babak "+(i+1);
+function bracket(c,b){const f=S.fw[c],n=sizes(f)[b],br=f.brs[b]||{slots:[],sc:{}};let cu=seedOrder(P2(n)).map((sd,i)=>sd>n?"BYE":(br.slots[i]||null)),R=[],r=0;
+ while(cu.length>1){const ms=[],nx=[];for(let i=0;i<cu.length;i+=2){const a=cu[i],e=cu[i+1],k=r+"-"+i/2,s=SUB.find(x=>x.id=="f_"+c+"_"+b+"_"+k),sc=s?s.pts:(br.sc[k]||[]);let w=null;
+ if(a==="BYE"||e==="BYE")w=a==="BYE"?e:a;else if(a&&e&&sc[0]!==undefined&&sc[0]!==""&&sc[1]!==undefined&&sc[1]!==""&&+sc[0]!=+sc[1])w=+sc[0]>+sc[1]?a:e;
+ ms.push({a,b:e,k,w});nx.push(w)}R.push(ms);cu=nx;r++}return R}
+const ath=id=>S.ath.find(a=>a.id==id);
+function targets(){if(!S)return;const kind=$("#kind").value,c=$("#cat").value,o=[],keep=$("#tg").value;
+ if(kind=="stroke"){const G=[...new Set(S.ath.filter(a=>a.c==c&&a.st&&a.sg).map(a=>a.sg))].sort((x,y)=>x-y);
+  G.forEach(g=>{for(let n=0;n<S.st[c].g;n++){const id=`s_${c}_${g}_${n}`;o.push([id,`Grup ${g} · Game ${n+1}`,SUB.some(x=>x.id==id)])}})}
+ else sizes(S.fw[c]).forEach((_,b)=>{if(!S.fw[c].brs[b])return;const R=bracket(c,b);R.forEach((ms,i)=>ms.forEach(m=>{if(m.a&&m.b&&m.a!=="BYE"&&m.b!=="BYE"){const id=`f_${c}_${b}_${m.k}`;o.push([id,`Bagan ${BL(b)} · ${rn(i,R.length)}: ${ath(m.a).name} vs ${ath(m.b).name}`,SUB.some(x=>x.id==id)])}}))});
+ $("#tg").innerHTML=`<option value="">Pilih ${kind=="stroke"?"grup & game":"pertandingan"}</option>`+o.map(x=>`<option value="${x[0]}">${x[1]}${x[2]?" — SUDAH DIINPUT":""}</option>`).join("");$("#tg").value=o.some(x=>x[0]==keep)?keep:"";pick()}
+function pick(){const id=$("#tg").value,kind=$("#kind").value,c=$("#cat").value;T=null;$("#lock").innerHTML="";$("#who").innerHTML="";$("#grid").innerHTML="Pilih pertandingan dulu.";$("#send").disabled=true;if(!id)return;
+ const s=SUB.find(x=>x.id==id);if(s){const ts=new Date(s.ts).toLocaleString("id-ID",{timeZone:"Asia/Jakarta",dateStyle:"medium",timeStyle:"short"});$("#lock").innerHTML=`<div class="msg e">Sudah diinput oleh <b>${s.by}</b> pada ${ts}. Hubungi panitia jika ada kesalahan.</div>`;return}
+ let mem;if(kind=="stroke"){const [,,g,n]=id.split("_");mem=S.ath.filter(a=>a.c==c&&a.st&&a.sg==+g);T={id,kind,c,group:+g,game:+n}}
+ else{const [,,b,k]=id.split("_"),R=bracket(c,+b),m=R.flat().find(x=>x.k==k),ri=+k.split("-")[0];mem=[ath(m.a),ath(m.b)];T={id,kind,c,b:+b,k,round:rn(ri,R.length)}}
+ T.mem=mem;$("#who").innerHTML=`<option value="">Siapa yang mengirim?</option>`+mem.map(a=>`<option>${a.name}</option>`).join("");grid();$("#send").disabled=false}
+const pts=(a,b)=>{let p=[0,0];a.forEach((x,i)=>{const u=x??99,v=b[i]??99;if(u<v)p[0]++;else if(v<u)p[1]++});return p};
+function grid(){$("#grid").innerHTML=T.mem.map((a,i)=>`<div class="pr"><b>${a.name}</b> <span class="lb" id="w${i}"></span><div class="gs">${[...Array(12)].map((_,j)=>`<input type="number" min="1" max="9" placeholder="G${j+1}" data-i="${i}" data-j="${j}" value="${(AIW[i]&&AIW[i].gates[j])??""}">`).join("")}</div></div>`).join("")+`<div id="tot"></div>`;
+ document.querySelectorAll(".gs input").forEach(x=>x.oninput=sum);sum()}
+const vals=()=>T.mem.map((_,i)=>[...Array(12)].map((_,j)=>{const v=document.querySelector(`[data-i="${i}"][data-j="${j}"]`).value;return v===""?null:+v}));
+function sum(){if(!T)return;const v=vals();let h="";
+ if(T.kind=="fw"){const p=pts(v[0],v[1]);h=`<div><b>Poin: ${T.mem[0].name} ${p[0]} – ${p[1]} ${T.mem[1].name}</b></div>`+AIW.map((w,i)=>w&&w.written_points!=null&&w.written_points!=p[i]?`<div class="bad">Poin tulisan atlet ${w.written_points} ≠ hitungan ${p[i]} (${T.mem[i].name})</div>`:"").join("")}
+ else h=v.map((g,i)=>{const t=g.reduce((s,x)=>s+(x||0),0),w=AIW[i]&&AIW[i].written_total;return`<div>${T.mem[i].name}: <b>${t}</b>${w!=null&&w!=t?` <span class="bad">⚠ tulisan atlet ${w}</span>`:""}</div>`}).join("");
+ $("#tot").innerHTML=h+AIW.map(w=>(w&&w.flags||[]).map(f=>`<div class="lb bad">AI: ${w.name} – ${f}</div>`).join("")).join("")}
+// ---- foto & crop ----
+const cv=$("#cv"),cx=cv.getContext("2d"),cw=$("#cw");let st=null,sel=null;
+$("#file").onchange=e=>{const f=e.target.files[0];if(!f)return;const i=new Image();i.onload=()=>{const s=Math.min(1,1600/Math.max(i.width,i.height));cv.width=Math.round(i.width*s);cv.height=Math.round(i.height*s);cx.drawImage(i,0,0,cv.width,cv.height);$("#ph").hidden=false;sel=null;$("#sel").style.display="none"};i.src=URL.createObjectURL(f)};
+$("#rot").onclick=()=>{const t=document.createElement("canvas");t.width=cv.height;t.height=cv.width;const c=t.getContext("2d");c.translate(t.width,0);c.rotate(Math.PI/2);c.drawImage(cv,0,0);cv.width=t.width;cv.height=t.height;cx.drawImage(t,0,0)};
+cw.onpointerdown=e=>{const r=cw.getBoundingClientRect();st=[e.clientX-r.left,e.clientY-r.top];cw.setPointerCapture(e.pointerId)};
+cw.onpointermove=e=>{if(!st)return;const r=cw.getBoundingClientRect(),x=Math.max(0,Math.min(r.width,e.clientX-r.left)),y=Math.max(0,Math.min(r.height,e.clientY-r.top));sel=[Math.min(st[0],x),Math.min(st[1],y),Math.abs(x-st[0]),Math.abs(y-st[1])];Object.assign($("#sel").style,{display:"block",left:sel[0]+"px",top:sel[1]+"px",width:sel[2]+"px",height:sel[3]+"px"})};
+cw.onpointerup=()=>st=null;
+$("#crop").onclick=()=>{if(!sel||sel[2]<20||sel[3]<20)return alert("Pilih area dulu dengan menggeser pada foto.");const k=cv.width/cw.clientWidth,t=document.createElement("canvas");t.width=Math.round(sel[2]*k);t.height=Math.round(sel[3]*k);t.getContext("2d").drawImage(cv,sel[0]*k,sel[1]*k,sel[2]*k,sel[3]*k,0,0,t.width,t.height);cv.width=t.width;cv.height=t.height;cx.drawImage(t,0,0);sel=null;$("#sel").style.display="none"};
+const thumb=()=>{const s=Math.min(1,1100/Math.max(cv.width,cv.height)),t=document.createElement("canvas");t.width=cv.width*s;t.height=cv.height*s;t.getContext("2d").drawImage(cv,0,0,t.width,t.height);return t.toDataURL("image/jpeg",.6)};
+// ---- AI ----
+$("#ai").onclick=async()=>{if(!T)return alert("Pilih pertandingan dulu (langkah 1).");const b=$("#ai");b.disabled=true;$("#aimsg").innerHTML=`<div class="msg">AI sedang membaca foto…</div>`;
+ try{const r=await fetch("/api/read",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({image:cv.toDataURL("image/jpeg",.85).split(",")[1],mode:T.kind=="fw"?"fairway":"stroke",names:T.mem.map(a=>a.name),code:$("#code").value})}),j=await r.json();if(!r.ok)throw Error(j.error);
+  const low=s=>(s||"").toLowerCase();AIW=T.mem.map((a,i)=>j.players.find(p=>low(p.name)==low(a.name))||j.players[i]||null);grid();
+  $("#aimsg").innerHTML=`<div class="msg ok">Selesai. Cocokkan angka dengan kertas, perbaiki jika perlu.${j.notes?"<br>"+j.notes:""}</div>`}
+ catch(e){$("#aimsg").innerHTML=`<div class="msg e">${e.message}. Anda tetap bisa mengisi angka manual.</div>`}b.disabled=false};
+// ---- kirim ----
+$("#send").onclick=async()=>{const by=$("#who").value,phone=$("#phone").value.trim(),v=vals();
+ if(!by)return alert("Pilih siapa yang mengirim.");if(!/^[0-9+\s-]{8,16}$/.test(phone))return alert("Isi nomor HP yang benar.");if(!$("#ph").hidden===false)return alert("Foto belum diunggah.");
+ if(v.some(g=>g.filter(x=>x!=null).length<6)&&!confirm("Ada atlet dengan kurang dari 6 gate terisi. Tetap kirim?"))return;
+ if(v.flat().some(x=>x!=null&&(x<1||x>9)))return alert("Angka gate harus 1–9.");
+ const ts=Date.now(),m=T.mem.map((a,i)=>({id:a.id,name:a.name,gates:v[i]}));
+ const doc=T.kind=="stroke"?{kind:"stroke",c:T.c,group:T.group,game:T.game,by,ts,athletes:m}:{kind:"fw",c:T.c,b:T.b,k:T.k,round:T.round,by,ts,a:m[0],b:m[1],pts:pts(v[0],v[1])};
+ try{const w=F.writeBatch(db);w.set(F.doc(db,"submissions",T.id),doc);w.set(F.doc(db,"photos",T.id),{img:thumb()});w.set(F.doc(db,"contacts",T.id),{phone,by,ts});await w.commit();
+  $("#smsg").innerHTML=`<div class="msg ok">Terkirim! Skor masuk klasemen dan foto tersimpan sebagai bukti.</div>`;$("#send").disabled=true}
+ catch(e){$("#smsg").innerHTML=`<div class="msg e">Gagal: pairing ini mungkin sudah diinput orang lain.</div>`}};
+$("#kind").onchange=$("#cat").onchange=targets;$("#tg").onchange=pick;
+</script></body></html>
