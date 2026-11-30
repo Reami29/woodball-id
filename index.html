@@ -88,18 +88,24 @@ const PH="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='
 const lg=$("#logo");lg.onerror=()=>{lg.onerror=null;lg.src=PH};lg.src=LOGO_URL;
 const fix=d=>Object.assign(blank(),d);
 function local(m){try{S=fix(JSON.parse(localStorage.getItem("wb26m")||"{}"))}catch(e){}push=()=>{try{localStorage.setItem("wb26m",JSON.stringify(S))}catch(e){}};$("#mode").textContent=m||"Mode lokal";$("#mode").style.background="#e69500"}
+const tmo=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(Error("timeout memuat Firebase")),ms))]);
+async function loadFB(){
+ const sets=[["https://www.gstatic.com/firebasejs/10.12.2/","firebase-app.js","firebase-firestore.js","firebase-auth.js"],["https://cdn.jsdelivr.net/npm/firebase@10.12.2/","app/+esm","firestore/+esm","auth/+esm"]];
+ let err;for(const [b,x,y,z] of sets){try{return await tmo(Promise.all([import(b+x),import(b+y),import(b+z).catch(()=>null)]),12000)}catch(e){err=e;console.error(e)}}
+ throw err}
 async function initFB(){
  let cfg;try{cfg=await import("./firebase-config.js")}catch(e){return local("Mode lokal (firebase-config.js tidak terbaca)")}
- if(!cfg.FIREBASE_CONFIG||!cfg.FIREBASE_CONFIG.apiKey)return;
+ if(!cfg.FIREBASE_CONFIG||!cfg.FIREBASE_CONFIG.apiKey)return local("Mode lokal (apiKey masih kosong)");
  try{ADMIN_EMAIL=cfg.ADMIN_EMAIL||ADMIN_EMAIL;
-  const V="https://www.gstatic.com/firebasejs/10.12.2/",A=await import(V+"firebase-app.js"),F=await import(V+"firebase-firestore.js"),AU=await import(V+"firebase-auth.js");
-  const app=A.initializeApp(cfg.FIREBASE_CONFIG),db=F.initializeFirestore(app,{experimentalAutoDetectLongPolling:true}),ref=F.doc(db,"woodball","melayu-2026");
-  FB={F,db,auth:AU.getAuth(app),signIn:AU.signInWithEmailAndPassword};
+  const [A,F,AU]=await loadFB();
+  const app=A.initializeApp(cfg.FIREBASE_CONFIG);let db;try{db=F.initializeFirestore(app,{experimentalAutoDetectLongPolling:true})}catch(e){db=F.getFirestore(app)}
+  const ref=F.doc(db,"woodball","melayu-2026");let auth=null;try{auth=AU.getAuth(app)}catch(e){console.error(e)}
+  FB={F,db,auth,signIn:AU&&AU.signInWithEmailAndPassword};
   push=()=>F.setDoc(ref,{json:JSON.stringify(S)}).then(()=>{$("#mode").textContent="Live · tersimpan "+new Date().toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})}).catch(e=>{$("#mode").textContent="Gagal simpan";$("#mode").style.background="#e63946";alert("GAGAL menyimpan ke Firebase: "+e.message+"\nCek: Rules sudah Publish? Login admin memakai akun Firebase?")});
   F.onSnapshot(ref,d=>{if(d.exists())S=fix(JSON.parse(d.data().json));draw()},e=>console.error(e));
   F.onSnapshot(F.collection(db,"submissions"),q=>{SUB=q.docs.map(d=>({id:d.id,...d.data()}));draw()},e=>console.error(e));
   $("#mode").textContent="Live";$("#mode").style.background="";
- }catch(e){console.error(e);FB=null;local("Mode lokal (Firebase gagal)")}
+ }catch(e){console.error(e);FB=null;const m=String(e.code||e.message);local("Mode lokal – gagal: "+m.slice(0,40));$("#mode").title=m;alert("Firebase gagal dimuat:\n"+m+"\n\nBuka /cek.html untuk diagnosis.")}
 }
 local();
 
