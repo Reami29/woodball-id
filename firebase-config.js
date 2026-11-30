@@ -16,7 +16,7 @@ export const FIREBASE_CONFIG = {
 
 // Akun admin (buat di Firebase Console > Authentication > Email/Password)
 export const ADMIN_EMAIL = "admin@woodball.local";
-export const ADMIN_PASSWORD = "YOUR_ADMIN_PASSWORD"; // Ganti dengan sandi admin Anda
+export const ADMIN_PASSWORD = "Karimun2026"; // Ganti dengan sandi admin Anda
 
 // Initialize Firebase (hanya sekali)
 export const app = initializeApp(FIREBASE_CONFIG);
