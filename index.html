@@ -1,30 +1,24 @@
-<!DOCTYPE html>
-<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Woodball Melayu 2026</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
-<style>
-:root{--b:#0a5bd6;--r:#e63946;--y:#ffc41f;--g:#1fa44f;--n:#14213d;--mut:#6c7a96;--bg:#f2f5fb;--ln:#e8edf6}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);font:15px/1.45 -apple-system,"SF Pro Text","Segoe UI",system-ui,sans-serif;color:var(--n);-webkit-font-smoothing:antialiased}
-.stripe,.band{height:5px;background:linear-gradient(90deg,var(--b) 0 25%,var(--r) 25% 50%,var(--y) 50% 75%,var(--g) 75%)}
-.bar{background:#fff;box-shadow:0 1px 0 var(--ln)}
-.bar>div{max-width:1100px;margin:auto;padding:10px 16px;display:flex;align-items:center;gap:12px}
-#logo{width:44px;height:44px;border-radius:12px;object-fit:contain;background:#fff;cursor:pointer;user-select:none;flex:none;-webkit-user-drag:none;box-shadow:0 2px 8px rgba(20,33,61,.1)}
-.tt{font-weight:800;font-size:1.02rem;line-height:1.15}.ts{font-size:.76rem;color:var(--mut)}.sp{flex:1}
-.badge{background:var(--g);color:#fff;border-radius:99px;padding:3px 12px;font-size:.74rem;font-weight:700;white-space:nowrap}
-main{max-width:1100px;margin:auto;padding:14px 16px 30px}
-.hero{position:relative;overflow:hidden;border-radius:30px;padding:30px 28px 34px;color:#fff;background:linear-gradient(135deg,#0b3a9e,#0a5bd6 60%,#2f86ff);display:grid;grid-template-columns:1.4fr 1fr;gap:22px;align-items:center}
-.hero h1{margin:0;font-size:2.3rem;line-height:1.05;font-weight:900;letter-spacing:-1px}.hero h1 b{color:var(--y)}
-.hero p{margin:10px 0 12px;opacity:.92}.chips{display:flex;flex-wrap:wrap;gap:8px}.chips span{background:rgba(255,255,255,.18);border-radius:99px;padding:5px 13px;font-size:.82rem;font-weight:600}
-.hero em{display:block;margin-top:14px;font-size:.84rem;opacity:.85}.hero .st{position:absolute;left:0;right:0;bottom:0;height:6px;background:linear-gradient(90deg,var(--r) 0 33%,var(--y) 33% 66%,var(--g) 66%)}
-.score{display:grid;grid-template-columns:1fr 1fr;gap:12px}.sc2{background:#fff;color:var(--n);border-radius:22px;padding:16px;text-align:center}
-.sc2 b{display:block;font-size:2.2rem;line-height:1;font-weight:900}.sc2.INA b{color:var(--r)}.sc2.MAS b{color:var(--b)}.sc2 span{display:block;font-weight:700;margin-top:6px}.sc2 small{color:var(--mut)}
-@media(max-width:760px){.hero{grid-template-columns:1fr;padding:24px 20px 28px}.hero h1{font-size:1.9rem}}
-.seg{display:flex;max-width:380px;margin:18px auto;background:#e1e7f3;border-radius:14px;padding:3px}
-.seg button{flex:1;border:0;background:none;padding:9px 0;border-radius:11px;font:inherit;font-weight:700;color:var(--mut);cursor:pointer;transition:.2s}
-.seg button.on{background:#fff;color:var(--b);box-shadow:0 2px 8px rgba(20,33,61,.12)}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:16px;align-items:start}
-@media(max-width:480px){.grid{grid-template-columns:1fr}}
-.card{background:#fff;border-radius:24px;padding:20px;box-shadow:0 1px 2px rgba(20,33,61,.04),0 8px 24px rgba(20,33,61,.06);overflow-x:auto;margin-bo
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cek Koneksi</title>
+<style>body{font:15px/1.5 system-ui,sans-serif;max-width:640px;margin:auto;padding:16px;background:#f2f5fb;color:#14213d}.s{background:#fff;border-radius:16px;padding:12px 16px;margin:10px 0}.ok{border-left:6px solid #1fa44f}.no{border-left:6px solid #e63946}.wt{border-left:6px solid #ffc41f}input,button{font:inherit;height:42px;border-radius:12px;border:0;padding:0 14px}input{background:#fff;width:100%;margin:4px 0}button{background:#0a5bd6;color:#fff;font-weight:700;cursor:pointer}</style></head><body>
+<h2>Cek koneksi Firebase</h2><div id="out"></div>
+<div class="s"><b>Tes login admin dan tulis data</b><input id="pw" type="password" placeholder="Sandi admin"><button id="go">Tes login + tulis</button></div>
+<script type="module">
+const out=document.querySelector("#out");
+const say=(t,c,x)=>{out.insertAdjacentHTML("beforeend",`<div class="s ${c}"><b>${t}</b>${x?"<br>"+x:""}</div>`)};
+const tm=(p,ms,m)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(Error(m||"timeout")),ms))]);
+let cfg,F,AU,db,app;
+try{cfg=await import("./firebase-config.js");if(!cfg.FIREBASE_CONFIG.apiKey)throw Error("apiKey kosong");say("1. firebase-config.js terbaca","ok","projectId: "+cfg.FIREBASE_CONFIG.projectId)}
+catch(e){say("1. firebase-config.js GAGAL","no",e.message+" → isi firebase-config.js dan pastikan file ada di repo");throw e}
+try{const V="https://www.gstatic.com/firebasejs/10.12.2/";const A=await tm(import(V+"firebase-app.js"),10000,"gstatic.com tidak bisa diakses");F=await import(V+"firebase-firestore.js");AU=await import(V+"firebase-auth.js");app=A.initializeApp(cfg.FIREBASE_CONFIG);db=F.initializeFirestore(app,{experimentalAutoDetectLongPolling:true});say("2. Library Firebase dimuat","ok")}
+catch(e){say("2. Library Firebase GAGAL","no",e.message+" → internet/DNS memblokir gstatic.com");throw e}
+const ref=F.doc(db,"woodball","melayu-2026");
+try{const d=await tm(F.getDocFromServer(ref),12000,"timeout 12 detik: server Firestore tidak menjawab");
+ if(d.exists()){const s=JSON.parse(d.data().json);const g=new Set(s.ath.filter(a=>a.sg).map(a=>a.c+a.sg));say("3. Data di server ADA","ok",`${s.ath.length} atlet, ${g.size} grup stroke tersimpan di Firebase`)}
+ else say("3. Terhubung, tetapi dokumen woodball/melayu-2026 BELUM ADA","wt","Artinya atlet dan grup belum pernah sampai ke Firebase (hanya tersimpan di browser admin). Lanjut tes 4.")}
+catch(e){say("3. Membaca Firestore GAGAL","no",(e.code||"")+" "+e.message+"<br>permission-denied → Rules belum di-Publish. Timeout/unavailable → database Firestore belum dibuat atau projectId salah.")}
+document.querySelector("#go").onclick=async()=>{
+ try{await AU.signInWithEmailAndPassword(AU.getAuth(app),cfg.ADMIN_EMAIL,document.querySelector("#pw").value);say("4a. Login admin berhasil","ok")}
+ catch(e){return say("4a. Login admin GAGAL","no",e.code+" → akun admin@woodball.local belum dibuat di Authentication, atau sandi salah")}
+ try{await tm(F.setDoc(F.doc(db,"woodball","_ping"),{t:Date.now()}),12000,"timeout: tulis tidak dikonfirmasi server");say("4b. Tulis ke Firestore berhasil","ok","Simpan dari halaman admin seharusnya sampai ke server.")}
+ catch(e){say("4b. Tulis GAGAL","no",(e.code||"")+" "+e.message)}};
+</script></body></html>
