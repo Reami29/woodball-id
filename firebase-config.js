@@ -14,8 +14,9 @@ export const FIREBASE_CONFIG = {
   measurementId: "G-EK70D2YN8G"
 };
 
-// Akun admin (buat di Firebase Console > Authentication > Email/Password, sandi = Karimun2026)
+// Akun admin (buat di Firebase Console > Authentication > Email/Password)
 export const ADMIN_EMAIL = "admin@woodball.local";
+export const ADMIN_PASSWORD = "YOUR_ADMIN_PASSWORD"; // Ganti dengan sandi admin Anda
 
 // Initialize Firebase (hanya sekali)
 export const app = initializeApp(FIREBASE_CONFIG);
